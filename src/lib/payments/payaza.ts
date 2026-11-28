@@ -1,5 +1,6 @@
 import "server-only"
 import { nairaToKobo } from "@/lib/money"
+import { normalisePayazaCredential } from "@/lib/payments/credential"
 
 // Merchant-reference status query. OpenAPI and the Node SDK authenticate with the public key, base64-encoded.
 // PAYAZA_SECRET_KEY signs webhooks only. The /live path is fixed for test and live.
@@ -28,7 +29,11 @@ export function payazaConnectionMode(): "Test" | "Live" {
 }
 
 export function payazaPublicKey() {
-  return process.env.NEXT_PUBLIC_PAYAZA_PUBLIC_KEY?.trim() || null
+  return normalisePayazaCredential(process.env.NEXT_PUBLIC_PAYAZA_PUBLIC_KEY)
+}
+
+export function payazaSecretKey() {
+  return normalisePayazaCredential(process.env.PAYAZA_SECRET_KEY)
 }
 
 export function isPayazaPaid(status: string) {

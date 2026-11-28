@@ -17,6 +17,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // server-only throws outside the react-server condition. Tests run in Node.
+      "server-only": path.resolve(__dirname, "./src/test/server-only.ts"),
     },
   },
 })

@@ -7,6 +7,8 @@ import { useCart, useCartHydrated } from "@/lib/cart/store"
 import { formatNaira, koboToNaira } from "@/lib/money"
 import { confirmMockPayment, placeOrder, verifyPayment } from "@/lib/checkout/actions"
 import { quoteProgrammeCart, type CartQuote } from "@/lib/ordering/quote"
+import { payazaCheckoutError } from "@/lib/payments/checkout-error"
+import { payazaCheckoutMerchantKey } from "@/lib/payments/credential"
 import { track } from "@/lib/analytics"
 
 type DeliveryPoint = { id: string; name: string; description: string }
@@ -267,13 +269,18 @@ function PaymentSheet({
     setPaying(true)
     setError("")
     completed.current = false
+    const merchantKey = payazaCheckoutMerchantKey(sheet.publicKey)
+    if (!merchantKey) {
+      setPaying(false)
+      setError("Payments are not set up yet. Please contact the organisers.")
+      return
+    }
     try {
-      if (!sheet.publicKey) throw new Error("The Payaza public key is missing.")
       const { default: PayazaCheckout } = await import("payaza-web-sdk")
       const token = tokenFromLocation()
       // Published types omit additional_details. The SDK still forwards every field to checkout.
       const checkout = new PayazaCheckout({
-        merchant_key: sheet.publicKey,
+        merchant_key: merchantKey,
         connection_mode: sheet.connectionMode as import("payaza-web-sdk/lib/PayazaCheckout").ConnectionMode,
         checkout_amount: Number(koboToNaira(sheet.totalKobo)),
         currency_code: "NGN",
@@ -290,7 +297,7 @@ function PaymentSheet({
           const type = "type" in response ? String(response.type) : ""
           if (type && type !== "success") {
             setPaying(false)
-            setError("Payment was not completed. Try again.")
+            setError(payazaCheckoutError(response) ?? "Payment was not completed. Try again.")
             return
           }
           setError("")
