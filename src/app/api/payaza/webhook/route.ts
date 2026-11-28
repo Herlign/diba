@@ -1,12 +1,12 @@
 import { prisma } from "@/lib/prisma"
 import { applyChargeSuccess } from "@/lib/payments/apply"
 import { verifyPayazaSignature } from "@/lib/payments/signature"
-import { fetchPayazaTransaction, isPayazaPaid, payazaReferenceCandidates } from "@/lib/payments/payaza"
+import { fetchPayazaTransaction, isPayazaPaid, payazaReferenceCandidates, payazaSecretKey } from "@/lib/payments/payaza"
 import { sendOrderConfirmation } from "@/lib/email/order-confirmation"
 
 export async function POST(request: Request) {
   const raw = await request.text()
-  const secret = process.env.PAYAZA_SECRET_KEY ?? ""
+  const secret = payazaSecretKey() ?? ""
   if (!verifyPayazaSignature(raw, request.headers.get("x-payaza-signature"), secret)) {
     return new Response("Invalid signature", { status: 401 })
   }
